@@ -65,7 +65,7 @@ complete runnable workflow.
 ### Simple Cell Onset Latency (`compute_simple_onset`)
 
 ```matlab
-out = compute_simple_onset(spike_trials, onset_s, period_ms);
+out = compute_simple_onset(spike_trials, onset_s, [], 'PeriodMs', period_ms);
 ```
 
 Implements the periodic sliding-window algorithm for simple cells:
@@ -80,7 +80,7 @@ Implements the periodic sliding-window algorithm for simple cells:
 ### Complex Cell Onset Latency (`compute_complex_onset`)
 
 ```matlab
-out = compute_complex_onset(spike_phase_groups, onset_s, 'ThresholdFraction', 0.5);
+out = compute_complex_onset(spike_phase_groups, onset_s, [], 'ThresholdFraction', 0.5);
 ```
 
 Implements the instantaneous-rate threshold estimator for complex cells:
@@ -101,4 +101,7 @@ archived complex-cell histograms in `data/historical_onset_reference.mat` to
 verify exact agreement on 741 phase-by-cell reference values.
 
 See [examples/run_onset_protocol.m](../examples/run_onset_protocol.m) for a
-fresh multi-trial onset workflow.
+fresh multi-trial onset workflow. Its complex-cell example pools all trials
+into one group. To analyze separate phase groups, pass a cell array of
+trial cell arrays to `compute_complex_onset`. The example includes all
+trials and makes no correction to the estimated latencies.

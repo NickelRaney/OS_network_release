@@ -17,10 +17,17 @@ simulations.
 | Preset | Alias | Network file | Complex-cell LGN inputs | F1 scales (EE / EI) |
 | --- | --- | --- | --- | --- |
 | `disordered_lgn` (default) | `high_cx` | `data/disordered_lgn.mat` | 2--5 (low), 7--8 (mid), 10--11 (high) | `2.25` / `1.5` |
-| `low_lgn` | -- | `data/low_lgn.mat` | 0, 1, or 2 | `1.3` / `1.2` |
+| `low_lgn` | -- | `data/low_lgn.mat` | 0, 1, or 2 | `1.3` / `1.2` (onset `1.3` / `1.3`) |
 
-Both models use pre-generated fixed network realizations stored under `data/`
-(no external downloads required). Standalone scripts illustrating how the LGN
+The fixed snapshots under `data/` contain the corrected LGN-to-I contacts
+and the simulation kernels with **18 ms OFF / 27 ms ON** leading zeros.
+Low-LGN also includes the Layer 6 correction for 164 cells. Use
+`model_config` and `run_simulation` to apply the [condition-specific gains
+and cortical depression parameters](docs/PARAMETERS.md). Keep
+`cfg.kernel_extra_delay_ms = 0` for the paper kernels. Rebuild any existing
+C++ binary or MEX before running these presets.
+
+Standalone scripts illustrating how the LGN
 templates and L4 torus connectivity are generated are available in
 [scripts/](scripts/README.md).
 
@@ -71,10 +78,17 @@ cfg.direction = [1 0];                  % [1 0] / [-1 0]: optimal (vertical); [0
 cfg.duration_s = 2.5;                   % 0.4 to 10 s, in multiples of 0.1 s
 cfg.onset_s = 1.5;                      % must be 0 for 'bg' and 'grating'
 cfg.analysis_start_s = 1.5;
-cfg.lgn_seed = 2026112311;
-cfg.v1_seed = 2026112312;
+cfg.lgn_seed = 1291022801;             % Disordered-LGN example in Fig. 5
+cfg.v1_seed = [];                       % Continue MATLAB's stream after LGN
 folder = run_simulation(cfg);
 ```
+
+The default phase is zero. A numeric `cfg.v1_seed` starts a separate V1
+stream. The paper uses a continuous MATLAB stream and generates 7 s of LGN
+input for shorter V1 trials. See [trial settings](docs/PARAMETERS.md#trial-settings)
+for the two Fig. 5 examples. Run `check_fig5()` for the optional four-trial
+spike regression. The multi-trial scripts demonstrate analysis
+workflows with their own seeds and do not apply trial rejection.
 
 ### Stimulus Direction Convention
 
@@ -140,7 +154,7 @@ To build the standalone MATLAB-free executable, see [cpp/README.md](cpp/README.m
 
 | Directory | Contents |
 | --- | --- |
-| `src/` | Core LGN/V1 simulators (`LGN3`, `LGN4`, `NLIF`, `ex_gen2`, `ex_gen_onset_test`, `V1_4_fast`, `V1_4_fast_cpp_native`), runner (`run_simulation`), and analysis functions |
+| `src/` | Core LGN/V1 simulators (`LGN3`, `LGN4`, `NLIF`, `ex_gen2`, `ex_gen_onset_test`, `V1_4_fast`, `V1_4_fast_cpp_native`), trial preparation (`prepare_inputs`), runner (`run_simulation`), and analysis functions |
 | `cpp/` | Optional standalone C++17 / AVX2 simulator, MATLAB MEX bridge (`build_v1_native_mex.m`), CMake/MSVC build scripts, and third-party RNG/miniz notices |
 | `config/` | Model presets and simulation defaults (`model_config.m`) |
 | `data/` | Fixed network snapshots (`disordered_lgn.mat`, `low_lgn.mat`) and complex-onset histogram fixture |

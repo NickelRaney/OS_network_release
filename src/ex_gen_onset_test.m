@@ -17,16 +17,12 @@ lgn_ampa_d_e=zeros(step,nlgn);
 lgn_ampa_r_i=zeros(step,nlgn);
 lgn_ampa_d_i=zeros(step,nlgn);
 
-i_decay=([ 1.2800    1.1400    1.0700    1.0378    1.0112, 1.00, 0.99, 0.982, 0.975, 0.975, 0.977, 0.980, 0.985, 0.988, 0.990, 0.993, 0.995, 0.998, 0.999, 1.000]-1)*15/28+1;
-e_decay = ([1.25, 1.28, 1.28, 1.278, 1.275, 1.268, 1.257, 1.240, 1.221, 1.200, 1.177, 1.153, 1.128, 1.104, 1.080, 1.058, 1.038, 1.022, 1.008, 1.000]-1)*11/25+1;
-
-% Preserve the audited onset arrays; steady input gains do not replace them.
-if isfield(param,'onset_gain_e_initial') && param.onset_gain_e_initial~=1.11
-    e_decay=(e_decay-1)*(param.onset_gain_e_initial-1)/0.11+1;
-end
-if isfield(param,'onset_gain_i_initial') && param.onset_gain_i_initial~=1.15
-    i_decay=(i_decay-1)*(param.onset_gain_i_initial-1)/0.15+1;
-end
+% Use the paper's single scaling step on the original 20-spike templates.
+gainE=1.11; gainI=1.15; % legacy standalone defaults
+if isfield(param,'onset_gain_e_initial'), gainE=param.onset_gain_e_initial; end
+if isfield(param,'onset_gain_i_initial'), gainI=param.onset_gain_i_initial; end
+i_decay=([ 1.2800    1.1400    1.0700    1.0378    1.0112, 1.00, 0.99, 0.982, 0.975, 0.975, 0.977, 0.980, 0.985, 0.988, 0.990, 0.993, 0.995, 0.998, 0.999, 1.000]-1)*gain_percent(gainI)/28+1;
+e_decay = ([1.25, 1.28, 1.28, 1.278, 1.275, 1.268, 1.257, 1.240, 1.221, 1.200, 1.177, 1.153, 1.128, 1.104, 1.080, 1.058, 1.038, 1.022, 1.008, 1.000]-1)*gain_percent(gainE)/25+1;
 
 for i=1:nlgn
    flag=1;
@@ -108,4 +104,10 @@ res.exe=lgn_net_e;
 res.exi=lgn_net_i;
 res.conn_matrix_e=conn_matrix_e;
 res.conn_matrix_i=conn_matrix_i;
+end
+
+function pct=gain_percent(gain)
+% Recover integer multipliers (e.g. 1.07 -> 7) without quantizing custom gains.
+pct=(gain-1)*100;
+if gain==1+round(pct)/100, pct=round(pct); end
 end

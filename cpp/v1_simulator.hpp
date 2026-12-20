@@ -22,7 +22,7 @@ struct Matrix {
 struct Result {
     std::map<std::string,Matrix> arrays;
     double simulationSeconds=0,durationSeconds=0,dtMilliseconds=0;
-    double f1EeScale=2.25,f1EiScale=1.5;
+    double f1EeScale=2.25,f1EiScale=1.5,f2EqualBranch=0.92;
     std::array<double,12> sections{};
     std::uint64_t eSpikes=0,iSpikes=0,eventEdges=0,releaseDraws=0;
     std::size_t steps=0;

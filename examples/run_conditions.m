@@ -7,7 +7,6 @@ if nargin==0, preset = 'disordered_lgn'; end
 cfg = model_config(preset);
 cfg.duration_s = 2.5;
 cfg.lgn_seed = 2026112311;
-cfg.v1_seed = 2026112312;
 folders = cell(1, 3);
 conditions = {'bg','grating','onset'};
 for k = 1:3

@@ -14,6 +14,5 @@ cfg.duration_s = 0.4;
 cfg.onset_s = 0;
 cfg.analysis_start_s = 0;
 cfg.lgn_seed = 2026112301;
-cfg.v1_seed = 2026112302;
 folder = run_simulation(cfg);
 end

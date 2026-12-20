@@ -63,15 +63,19 @@ cfg.analysis_start_s = 1.5;
 folder = run_simulation(cfg);
 ```
 
-or call `V1_4_fast_cpp_native` directly with MATLAB structs (`param_v1`,
-`init_v1`, `ex`):
+For direct calls or CLI export, prepare the inputs with the same `cfg`.
 
 ```matlab
+[b, ~, param_v1, ~, ~, ~, ex] = prepare_inputs(cfg);
+init_v1 = b.init_v1;
 [res, stats] = V1_4_fast_cpp_native(param_v1, init_v1, ex, uint64(2026112302));
+save('outputs/input_case.mat','param_v1','init_v1','ex','-v7');
 ```
 
-`param_v1.f1_ee_scale` and `param_v1.f1_ei_scale` are respected automatically
-(defaulting to `2.25` and `1.5` if omitted, matching `V1_4_fast.m`).
+Rebuild older binaries for the current presets. Both native interfaces read
+`f1_ee_scale`, `f1_ei_scale` and `f2_equal_branch` from `param_v1` and report
+the effective values. Omitted fields fall back to 2.25, 1.5 and 0.92.
+Low-LGN requires 1.3, 1.2 (1.3 for onset) and 0.90 respectively.
 
 ## Option 2: Build and Run the Standalone CLI (`v1_4_standalone`)
 
@@ -96,18 +100,14 @@ LGN input struct (default variable name `ex_vert_long`, overrideable with
 
 ```sh
 v1_4_standalone \
-  --input path/to/input_case.mat \
+  --input outputs/input_case.mat \
   --external ex \
-  --f1-ee 2.25 \
-  --f1-ei 1.5 \
-  --duration 2.5 \
   --seed 20261005 \
   --output result.mat \
   --summary summary.json
 ```
 
-Use `--f1-ee 1.3 --f1-ei 1.2` for the Low-LGN model, or `--help` for all
-options. Note that the lightweight MAT-v5 reader/writer supports standard
+CLI flags `--f1-ee` and `--f1-ei` override the saved scales. See `--help` for all options. Note that the lightweight MAT-v5 reader/writer supports standard
 MAT-v5 files (not HDF5 / `-v7.3`).
 
 ## Third-Party Components and Licenses

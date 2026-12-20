@@ -15,8 +15,18 @@ assert(isequal(size(b.param_v1.cmei), [2401 13689]));
 assert(isequal(size(b.param_v1.cmie), [13689 2401]));
 assert(isequal(size(b.param_v1.cmii), [2401 2401]));
 assert(nnz(b.inde(1,:)) == 841 && nnz(b.indi(1,:)) == 145);
-assert(find(b.kernel3.tker_off ~= 0, 1) - 1 == 16);
-assert(find(b.kernel3.tker_on ~= 0, 1) - 1 == 25);
+assert(isequal([cfg_d.f1_ee_scale cfg_d.f1_ei_scale cfg_d.f2_equal_branch], [2.25 1.5 0.92]));
+assert(isequal([cfg_d.lgn_gain_e_initial cfg_d.lgn_gain_i_initial], [1.15 1.20]));
+assert(isequal([cfg_d.onset_gain_e_initial cfg_d.onset_gain_i_initial], [1.15 1.20]));
+assert(isempty(cfg_d.onset_f1_ei_scale) && isempty(cfg_d.v1_seed) && cfg_d.kernel_extra_delay_ms==0);
+assert(isequal(size(b.kernel3.tker_off), [1 423]) && isequal(size(b.kernel3.tker_on), [1 423]));
+assert(find(b.kernel3.tker_off ~= 0, 1) - 1 == 18);
+assert(find(b.kernel3.tker_on ~= 0, 1) - 1 == 27);
+% Check every sample and presynaptic ID, including the original ON waveform.
+assert(strcmp(array_hash(b.kernel3.tker_off), 'ad3b8a0ba384fa64e793bb64b071d7ac68195ab91170a79bad6494cd2005377f'));
+assert(strcmp(array_hash(b.kernel3.tker_on), '03278c1e262fa8484649a8f6796d7819584403efd575cb6999c075302e39c264'));
+assert(strcmp(array_hash(b.LVwire_i), '1022503b00dac7b2866fa7c2b36aac083502a3b9c4de79d43f4fd60fd7e53fe5'));
+assert(all(b.param_v1.l6cof > 0));
 report.historical_onset = reproduce_historical_onset;
 
 %% 2. Steady and onset LGN gain schedules
@@ -51,17 +61,25 @@ assert(isequal(full(sum(ex.conn_matrix_i,1))', b.Cat_i(:,1)));
 
 lgn = zeros(110, 42); times = 10:10:410; lgn(1,:) = [41 times];
 p.duration = 0.5;
-ex = ex_gen_onset_test(p, b.Cat, b.Cat_i, b.LVwire, b.LVwire_i, lgn, 0.1);
-curveE = ([1.25 1.28 1.28 1.278 1.275 1.268 1.257 1.240 1.221 1.200 1.177 1.153 1.128 1.104 1.080 1.058 1.038 1.022 1.008 1]-1)*11/25+1;
-curveI = ([1.28 1.14 1.07 1.0378 1.0112 1 .99 .982 .975 .975 .977 .980 .985 .988 .990 .993 .995 .998 .999 1]-1)*15/28+1;
-gains = [repmat([curveE(1); curveI(1)], 1, 10), [curveE; curveI], ones(2, 11)];
-time = (1:5000)' * 0.1; expected = zeros(5000, 2);
-for j = 1:numel(times)
-    elapsed = time - times(j); valid = elapsed >= 0;
-    impulse = (exp(-elapsed(valid)/2) - exp(-elapsed(valid)/0.5)) / 1.5;
-    expected(valid,:) = expected(valid,:) + impulse * gains(:,j)';
+presets = {cfg_d, model_config('low_lgn')};
+e_percent = [15, 7];
+gain_error = zeros(1,2);
+for i = 1:2
+    p.onset_gain_e_initial = presets{i}.onset_gain_e_initial;
+    p.onset_gain_i_initial = presets{i}.onset_gain_i_initial;
+    ex = ex_gen_onset_test(p, b.Cat, b.Cat_i, b.LVwire, b.LVwire_i, lgn, 0.1);
+    curveE = ([1.25 1.28 1.28 1.278 1.275 1.268 1.257 1.240 1.221 1.200 1.177 1.153 1.128 1.104 1.080 1.058 1.038 1.022 1.008 1]-1)*e_percent(i)/25+1;
+    curveI = ([1.28 1.14 1.07 1.0378 1.0112 1 .99 .982 .975 .975 .977 .980 .985 .988 .990 .993 .995 .998 .999 1]-1)*20/28+1;
+    gains = [repmat([curveE(1); curveI(1)], 1, 10), [curveE; curveI], ones(2, 11)];
+    time = (1:5000)' * 0.1; expected = zeros(5000, 2);
+    for j = 1:numel(times)
+        elapsed = time - times(j); valid = elapsed >= 0;
+        impulse = (exp(-elapsed(valid)/2) - exp(-elapsed(valid)/0.5)) / 1.5;
+        expected(valid,:) = expected(valid,:) + impulse * gains(:,j)';
+    end
+    gain_error(i) = max(abs(expected - [ex.exe(:,1), ex.exi(:,1)]), [], 'all');
 end
-report.onset_gain_max_error = max(abs(expected - [ex.exe(:,1), ex.exi(:,1)]), [], 'all');
+report.onset_gain_max_error = max(gain_error);
 assert(report.onset_gain_max_error < 1e-12);
 
 %% 3. Low-LGN snapshot & zero-LGN accounting
@@ -71,7 +89,11 @@ assert(cfg.f1_ee_scale == 1.3 && cfg.f1_ei_scale == 1.2);
 assert(cfg.lgn_gain_e_initial == 1.11 && cfg.lgn_gain_i_initial == 1.15);
 assert(~isequal(low.param_v1.cmee, b.param_v1.cmee));
 assert(~isequal(low.LVwire, b.LVwire));
-assert(find(low.kernel3.tker_off ~= 0, 1) - 1 == 16 && find(low.kernel3.tker_on ~= 0, 1) - 1 == 25);
+assert(isequal(low.kernel3, b.kernel3) && isequal(low.LVwire_i, b.LVwire_i));
+assert(isequal([cfg.onset_gain_e_initial cfg.onset_gain_i_initial], [1.07 1.20]));
+assert(cfg.onset_f1_ei_scale == 1.3 && cfg.f2_equal_branch == 0.90 && cfg.kernel_extra_delay_ms == 0);
+cat7 = low.Cat(:,1)==7 & low.Cat(:,2)==4;
+assert(nnz(cat7)==164 && all(low.param_v1.l6cof(cat7)==38) && all(low.param_v1.l6cof > 0));
 lp = low.param_v1; lp.duration = 0.4;
 low_ex = ex_gen2(lp, low.Cat, low.Cat_i, low.LVwire, low.LVwire_i, zeros(110, 25));
 assert(isequal(full(sum(low_ex.conn_matrix_e,1))', low.Cat(:,2)));

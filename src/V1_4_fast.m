@@ -3,6 +3,9 @@ function [res]=V1_4_fast(param,init,ex)
 % Optional fields param.f1_ee_scale and param.f1_ei_scale control F1
 % depression scaling (defaults: 2.25 and 1.5 for Disordered-LGN).
 ee_scale=2.25; ei_scale=1.5;
+% Only the last F2 equality case differs between the two presets.
+f2_equal_branch=0.92;
+if isfield(param,'f2_equal_branch'), f2_equal_branch=param.f2_equal_branch; end
 if isfield(param,'f1_ee_scale'), ee_scale=param.f1_ee_scale; end
 if isfield(param,'f1_ei_scale'), ei_scale=param.f1_ei_scale; end
 
@@ -205,7 +208,7 @@ for step=2:duration/dt
                         see_rec(ind)=max(see_rec(ind)-1,1);
                         see_boost=e_decay(see_rec(ind)); sie_boost=i_decay(see_rec(ind));
                     else
-                        see_boost=0.92; sie_boost=0.92;
+                        see_boost=f2_equal_branch; sie_boost=f2_equal_branch;
                     end
                 end
                 see_check(ind)=see_boost; sie_check(ind)=sie_boost;

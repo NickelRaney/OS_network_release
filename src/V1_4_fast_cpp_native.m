@@ -33,4 +33,8 @@ if exist('v1_4_native_mex', 'file') ~= 3
         'C++ MEX binary not found. Build it first with: setup; build_v1_native_mex;');
 end
 [res, stats] = v1_4_native_mex(param, init, ex, options);
+if isfield(param,'f2_equal_branch') && (~isfield(stats,'f2_equal_branch') || ...
+        stats.f2_equal_branch ~= param.f2_equal_branch)
+    error('OSNetwork:CppVersion','Rebuild the native backend with build_v1_native_mex for the current F2 settings.');
+end
 end

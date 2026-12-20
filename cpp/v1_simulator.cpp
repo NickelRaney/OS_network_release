@@ -222,11 +222,12 @@ Result simulate(const Node& parameters,const Node& initial,const Node& external,
         double s=defaultVal;
         if(overrideVal>0) s=overrideVal;
         else { auto it=c->fields.find(fieldName); if(it!=c->fields.end()) s=it->second.scalar(); }
-        require(std::isfinite(s) && s>0,"F1 depression scales must be positive finite numbers.");
+        require(std::isfinite(s) && s>0,"Depression scales must be positive finite numbers.");
         return s;
     };
     const double eeScale=optionalScale(options.f1EeScale,"f1_ee_scale",2.25);
     const double eiScale=optionalScale(options.f1EiScale,"f1_ei_scale",1.5);
+    result.f2EqualBranch=optionalScale(0,"f2_equal_branch",0.92);
     result.f1EeScale=eeScale;result.f1EiScale=eiScale;
     double eDecay[]={1.2,1.2,1.2,1.20,1.19,1.16,1.12,1.07,1,0.96,0.94,0.92};
     double iDecay[]={1.1,1.02,0.98,0.96,0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95};
@@ -317,7 +318,7 @@ Result simulate(const Node& parameters,const Node& initial,const Node& external,
                 else if(t-tpre>133) {
                     seeRec[ind]=seeRec[ind]>1?seeRec[ind]-1:1;
                     boostE=eDecay[seeRec[ind]-1];boostI=iDecay[seeRec[ind]-1];
-                } else { boostE=0.92;boostI=0.92; }
+                } else { boostE=result.f2EqualBranch;boostI=result.f2EqualBranch; }
             }
             seeCheck[ind]=boostE;
             ee.scatter(ind,boostE,ce);ei.scatter(ind,boostI,ci);
@@ -472,7 +473,7 @@ std::vector<mat5::FieldView> outputFields(const Result& result) {
 std::string summaryJson(const Result& result,const Options& options,double loadSeconds,double saveSeconds) {
     std::ostringstream s;s<<std::setprecision(17);
     s<<"{\n  \"seed\": "<<options.seed<<",\n  \"rng\": \""<<Rng::algorithm<<"\",\n  \"f1_ee_scale\": "<<result.f1EeScale
-     <<",\n  \"f1_ei_scale\": "<<result.f1EiScale<<",\n  \"duration_seconds\": "<<result.durationSeconds
+     <<",\n  \"f1_ei_scale\": "<<result.f1EiScale<<",\n  \"f2_equal_branch\": "<<result.f2EqualBranch<<",\n  \"duration_seconds\": "<<result.durationSeconds
      <<",\n  \"dt_ms\": "<<result.dtMilliseconds<<",\n  \"steps\": "<<result.steps
      <<",\n  \"load_seconds\": "<<loadSeconds<<",\n  \"simulation_seconds\": "<<result.simulationSeconds<<",\n  \"save_seconds\": "<<saveSeconds
      <<",\n  \"e_spikes\": "<<result.eSpikes<<",\n  \"i_spikes\": "<<result.iSpikes

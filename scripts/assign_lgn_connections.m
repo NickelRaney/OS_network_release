@@ -169,7 +169,7 @@ wire = wire(wire >= 1 & wire <= 110);
 end
 
 function wire = pick_inhibitory(ind3, ind4)
-% Assign 5, 6, or 7 LGN cells uniformly in a 3x3 subgrid within 5x5
+% Assign 5, 6, or 7 LGN cells in a 3x3 subgrid within a 4x4 neighborhood
 n = 5 + floor(rand(1)*3);
 while true
     a = zeros(3, 3);

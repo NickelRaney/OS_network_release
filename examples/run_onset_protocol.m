@@ -1,8 +1,8 @@
 function out = run_onset_protocol(preset, mode, n_phases, n_trials)
 %RUN_ONSET_PROTOCOL Run multi-phase onset trials and compute response latencies.
 %   out = run_onset_protocol('disordered_lgn', 'simple', 2, 4)   % Quick preview
-%   out = run_onset_protocol('disordered_lgn', 'simple', 10, 4)  % Full simple protocol
-%   out = run_onset_protocol('disordered_lgn', 'complex', 20, 3) % Full complex protocol
+%   out = run_onset_protocol('disordered_lgn', 'simple', 10, 4)  % Simple example
+%   out = run_onset_protocol('disordered_lgn', 'complex', 20, 3) % Pooled complex example
 %
 % Each 2.5 s trial (onset at 1.5 s) takes ~1.5--2 min in serial MATLAB.
 % Start with small n_phases / n_trials to preview before launching full runs.
@@ -47,7 +47,6 @@ for ph = 1:n_phases
         cfg.phase_pi = phases_pi(ph);
         idx = (ph - 1) * n_trials + tr;
         cfg.lgn_seed = seed_base + 2 * idx - 1;
-        cfg.v1_seed = seed_base + 2 * idx;
         folder = run_simulation(cfg);
         S = load(fullfile(folder, 'result.mat'), 'spike');
         spike_trials{tr, ph} = S.spike;

@@ -209,7 +209,7 @@ Inputs readInputs(const mxArray* parameters, const mxArray* initial, const mxArr
         input.parameters.fields.emplace(name,
             numericNode(field(parameters, name, "param"), std::string("param.") + name, graph));
     }
-    for (const char* optName : {"f1_ee_scale", "f1_ei_scale"}) {
+    for (const char* optName : {"f1_ee_scale", "f1_ei_scale", "f2_equal_branch"}) {
         if (const mxArray* optVal = mxGetField(parameters, 0, optName)) {
             input.parameters.fields.emplace(optName,
                 numericNode(optVal, std::string("param.") + optName, false));
@@ -260,14 +260,18 @@ Mx convertStats(const v1standalone::Result& result, const v1standalone::Options&
                 double inputSeconds, double outputSeconds) {
     const char* names[] = {
         "simulation_seconds", "input_conversion_seconds", "output_conversion_seconds", "total_seconds",
-        "seed", "rng", "e_spikes", "i_spikes", "duration_seconds", "dt_ms", "steps", "section_seconds"
+        "seed", "rng", "e_spikes", "i_spikes", "duration_seconds", "dt_ms", "steps", "section_seconds",
+        "f1_ee_scale", "f1_ei_scale", "f2_equal_branch"
     };
-    auto stats = owned(mxCreateStructMatrix(1, 1, 12, names));
+    auto stats = owned(mxCreateStructMatrix(1, 1, sizeof(names) / sizeof(names[0]), names));
     scalar(stats.get(), "simulation_seconds", result.simulationSeconds);
     scalar(stats.get(), "input_conversion_seconds", inputSeconds);
     scalar(stats.get(), "output_conversion_seconds", outputSeconds);
     scalar(stats.get(), "total_seconds", 0);
     integer(stats.get(), "seed", options.seed);
+    scalar(stats.get(), "f1_ee_scale", result.f1EeScale);
+    scalar(stats.get(), "f1_ei_scale", result.f1EiScale);
+    scalar(stats.get(), "f2_equal_branch", result.f2EqualBranch);
     set(stats.get(), "rng", owned(mxCreateString(v1standalone::Rng::algorithm)));
     integer(stats.get(), "e_spikes", result.eSpikes);
     integer(stats.get(), "i_spikes", result.iSpikes);
